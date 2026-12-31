@@ -172,6 +172,36 @@ fn playbook_takes_image_and_repart_from_descriptor() {
 }
 
 #[test]
+fn offline_install_defers_finalization_once_and_keeps_the_registry_target() {
+    use libreadymade::backend::postinstall::Module;
+    use libreadymade::backend::provisioners::FileSystemProvisioner;
+
+    let mut distro = descriptor();
+    distro.bootc.image = "oci:/usr/lib/example/payload.oci:latest".into();
+    distro.bootc.target_imgref = Some("ghcr.io/example/os:stable".into());
+    distro.bootc.args = vec![
+        "--skip-fetch-check".into(),
+        "--skip-finalize".into(),
+        "--skip-finalize".into(),
+    ];
+    let playbook = into_playbook(build_request(&full_config()).unwrap(), &distro, None);
+    let Some(FileSystemProvisioner::Bootc(bootc)) = playbook.filesystem_provisioner else {
+        panic!("expected bootc filesystem provisioner");
+    };
+    assert_eq!(bootc.imgref, distro.bootc.image);
+    assert_eq!(bootc.target_imgref, distro.bootc.target_imgref);
+    assert_eq!(bootc.args, ["--skip-fetch-check", "--skip-finalize"]);
+    assert!(matches!(
+        playbook.postinstall.as_slice(),
+        [
+            Module::Language(_),
+            Module::Keyboard(_),
+            Module::InitialSetup(_)
+        ]
+    ));
+}
+
+#[test]
 fn parses_gnome_xkb_layout_and_variant_ids() {
     assert_eq!(parse_xkb_id("br"), Some(("br".into(), None)));
     assert_eq!(

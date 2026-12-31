@@ -112,9 +112,8 @@ pub fn into_playbook(
     // selected locale and first-boot state. libreadymade invokes the official
     // `bootc install finalize` operation after those changes are complete.
     let mut bootc_args = distro.bootc.args.clone();
-    if !bootc_args.iter().any(|arg| arg == "--skip-finalize") {
-        bootc_args.push("--skip-finalize".into());
-    }
+    bootc_args.retain(|arg| arg != "--skip-finalize");
+    bootc_args.push("--skip-finalize".into());
     let filesystem_provisioner = Some(FileSystemProvisioner::Bootc(Bootc {
         imgref: distro.bootc.image.clone(),
         target_imgref: distro.bootc.target_imgref.clone(),
